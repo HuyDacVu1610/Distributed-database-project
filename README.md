@@ -171,19 +171,14 @@ projectphantan/
 │   ├── benchmark.py            # Performance benchmarking
 │   └── verify_join.py          # Correctness verification
 │
-├── tests/
-│   ├── conftest.py             # Shared test fixtures
-│   ├── unit/
-│   │   ├── test_hash_utils.py  # h₁/h₂ tests (17 tests)
-│   │   └── test_join_engine.py # Join correctness tests (12 tests)
-│   └── integration/
-│
-├── data/                       # Generated CSV datasets
-├── results/                    # Benchmark results + charts
-├── docs/                       # Project documentation
-│
-└── SPEC.md                     # Technical specification
-```
+└── tests/
+    ├── conftest.py             # Shared test fixtures
+    ├── unit/
+    │   ├── test_hash_utils.py  # h₁/h₂ tests (17 tests)
+    │   └── test_join_engine.py # Join correctness tests (12 tests)
+    └── integration/
+
+
 
 ## API Documentation
 
