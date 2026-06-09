@@ -1,0 +1,153 @@
+services:
+  # ============================================================
+  # MySQL Instances (one per site)
+  # ============================================================
+  mysql-site1:
+    image: mysql:8.0
+    container_name: mysql-site1
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_SITE1_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_SITE1_DATABASE}
+      MYSQL_USER: ${MYSQL_SITE1_USER}
+      MYSQL_PASSWORD: ${MYSQL_SITE1_PASSWORD}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_site1_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ddb_network
+
+  mysql-site2:
+    image: mysql:8.0
+    container_name: mysql-site2
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_SITE2_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_SITE2_DATABASE}
+      MYSQL_USER: ${MYSQL_SITE2_USER}
+      MYSQL_PASSWORD: ${MYSQL_SITE2_PASSWORD}
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql_site2_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ddb_network
+
+  mysql-coordinator:
+    image: mysql:8.0
+    container_name: mysql-coordinator
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_COORD_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_COORD_DATABASE}
+      MYSQL_USER: ${MYSQL_COORD_USER}
+      MYSQL_PASSWORD: ${MYSQL_COORD_PASSWORD}
+    ports:
+      - "3309:3306"
+    volumes:
+      - mysql_coord_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ddb_network
+
+  # ============================================================
+  # Application Sites (FastAPI containers)
+  # ============================================================
+  site1:
+    build:
+      context: .
+      dockerfile: src/site1/Dockerfile
+    container_name: site1-parts
+    ports:
+      - "8001:8001"
+    environment:
+      - MYSQL_HOST=${MYSQL_SITE1_HOST}
+      - MYSQL_PORT=${MYSQL_SITE1_PORT}
+      - MYSQL_USER=${MYSQL_SITE1_USER}
+      - MYSQL_PASSWORD=${MYSQL_SITE1_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_SITE1_DATABASE}
+      - SITE_NAME=site1
+      - SITE_PORT=8001
+      - COORDINATOR_URL=${COORDINATOR_URL}
+      - LOG_LEVEL=${LOG_LEVEL}
+    depends_on:
+      mysql-site1:
+        condition: service_healthy
+    networks:
+      - ddb_network
+
+  site2:
+    build:
+      context: .
+      dockerfile: src/site2/Dockerfile
+    container_name: site2-inventory
+    ports:
+      - "8002:8002"
+    environment:
+      - MYSQL_HOST=${MYSQL_SITE2_HOST}
+      - MYSQL_PORT=${MYSQL_SITE2_PORT}
+      - MYSQL_USER=${MYSQL_SITE2_USER}
+      - MYSQL_PASSWORD=${MYSQL_SITE2_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_SITE2_DATABASE}
+      - SITE_NAME=site2
+      - SITE_PORT=8002
+      - COORDINATOR_URL=${COORDINATOR_URL}
+      - LOG_LEVEL=${LOG_LEVEL}
+    depends_on:
+      mysql-site2:
+        condition: service_healthy
+    networks:
+      - ddb_network
+
+  coordinator:
+    build:
+      context: .
+      dockerfile: src/coordinator/Dockerfile
+    container_name: coordinator
+    ports:
+      - "8000:8000"
+    environment:
+      - MYSQL_HOST=${MYSQL_COORD_HOST}
+      - MYSQL_PORT=${MYSQL_COORD_PORT}
+      - MYSQL_USER=${MYSQL_COORD_USER}
+      - MYSQL_PASSWORD=${MYSQL_COORD_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_COORD_DATABASE}
+      - SITE1_URL=${SITE1_URL}
+      - SITE2_URL=${SITE2_URL}
+      - SITE_NAME=coordinator
+      - SITE_PORT=8000
+      - DEFAULT_NUM_BUCKETS=${DEFAULT_NUM_BUCKETS}
+      - LOG_LEVEL=${LOG_LEVEL}
+    depends_on:
+      mysql-coordinator:
+        condition: service_healthy
+      site1:
+        condition: service_started
+      site2:
+        condition: service_started
+    networks:
+      - ddb_network
+
+# ============================================================
+# Volumes & Networks
+# ============================================================
+volumes:
+  mysql_site1_data:
+  mysql_site2_data:
+  mysql_coord_data:
+
+networks:
+  ddb_network:
+    driver: bridge

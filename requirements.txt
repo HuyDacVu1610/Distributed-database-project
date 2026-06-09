@@ -1,0 +1,32 @@
+# Core
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+
+# Database
+sqlalchemy[asyncio]==2.0.36
+pymysql==1.1.1
+aiomysql==0.2.0
+cryptography==44.0.0
+
+# HTTP Client
+httpx==0.28.1
+
+# Data Generation
+faker==33.3.1
+
+# Analysis
+numpy==2.2.1
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.25.0
+pytest-cov==6.0.0
+
+# WebSocket
+websockets==14.1
+
+# Linting & Formatting
+ruff==0.8.6
+mypy==1.14.1
